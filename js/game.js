@@ -23,6 +23,12 @@ const cvRevealTitle = document.querySelector("[data-cv-reveal-title]");
 const cvRevealDescription = document.querySelector("[data-cv-reveal-description]");
 const cvAnnouncement = document.querySelector("[data-cv-announcement]");
 const rooftopStatus = document.querySelector("[data-rooftop-status]");
+const terminalAnnouncement = document.querySelector("[data-terminal-announcement]");
+const terminalPrompts = {
+    locked: "Collect all items to unlock",
+    ready: "Press E to enter",
+    completed: "Chapter complete",
+};
 const controls = document.querySelector(".rooftop-controls");
 const controlButtons = Array.from(controls.querySelectorAll("[data-rooftop-control]"));
 const rooftopDialog = document.querySelector(".rooftop-dialog");
@@ -75,6 +81,7 @@ let frameRequest = 0;
 let terminalHint = "";
 let terminalHintUntil = 0;
 let dialogCleanup;
+let dialogReturnFocus;
 
 function loadRooftopArtwork() {
     if (!cover.dataset.bakuArtwork) {
@@ -326,7 +333,7 @@ function disposeRooftopDialogActivity() {
     dialogCleanup = undefined;
 }
 
-function openRooftopDialog(title, content, dispose) {
+function openRooftopDialog(title, content, dispose, focusOrigin = document.activeElement) {
     disposeRooftopDialogActivity();
     dialogCleanup = dispose;
     clearRooftopInput();
@@ -334,6 +341,7 @@ function openRooftopDialog(title, content, dispose) {
     rooftopDialogBody.replaceChildren(content);
 
     if (!rooftopDialog.open) {
+        dialogReturnFocus = focusOrigin;
         rooftopDialog.showModal();
     }
 
@@ -341,9 +349,9 @@ function openRooftopDialog(title, content, dispose) {
     rooftopDialogBody.scrollTop = 0;
 }
 
-function openRooftopActivity(activity, actions) {
+function openRooftopActivity(activity, actions, focusOrigin) {
     const { content, dispose } = activity.create(actions);
-    openRooftopDialog(activity.title, content, dispose);
+    openRooftopDialog(activity.title, content, dispose, focusOrigin);
 }
 
 function openCvLog() {
@@ -375,7 +383,16 @@ function openCvLog() {
 
 function isTerminalNearby() {
     const [x, y] = activeChapter.terminal;
-    return Math.hypot(player.x - x, player.y - y) <= 58;
+    return Math.abs(player.x - x) <= rooftopDoorway.width / 2 + rooftopDoorway.approach
+        && Math.abs(player.y - y) <= rooftopDoorway.verticalReach;
+}
+
+function getTerminalState() {
+    if (completedChapters.has(activeChapter.id)) {
+        return "completed";
+    }
+
+    return countChapterEntries() === activeChapter.collectibles.length ? "ready" : "locked";
 }
 
 function drawRooftopFrame(now) {
@@ -396,9 +413,16 @@ function drawRooftopFrame(now) {
     }
 
     const nearby = isTerminalNearby();
-    const ready = countChapterEntries() === activeChapter.collectibles.length;
-    const defaultMessage = nearby && ready ? "Press E or tap Use to open the terminal." : "";
-    const message = now < terminalHintUntil ? terminalHint : defaultMessage;
+    const state = getTerminalState();
+    const label = state !== "ready" || nearby ? terminalPrompts[state] : "";
+    const announcement = !nearby ? "" : state === "ready"
+        ? label + " or tap Use."
+        : label + ".";
+    const message = now < terminalHintUntil ? terminalHint : "";
+
+    if (terminalAnnouncement.textContent !== announcement) {
+        terminalAnnouncement.textContent = announcement;
+    }
 
     if (rooftopStatus.textContent !== message) {
         rooftopStatus.textContent = message;
@@ -410,7 +434,7 @@ function drawRooftopFrame(now) {
         pickupBursts = pickupBursts.filter(burst => burst.end > now);
     }
 
-    const playerScreenFraction = renderer.draw(activeChapter, player, nearby, collectedEntries, now, pickupBursts, ready);
+    const playerScreenFraction = renderer.draw(activeChapter, player, collectedEntries, { nearby, state, label }, now, pickupBursts);
     if (!cvReveal.hidden && compactReveal.matches) {
         cvReveal.toggleAttribute("data-player-on-right", playerScreenFraction > 0.5);
     }
@@ -480,7 +504,7 @@ function enterSavedRun() {
     startRooftopRun(chapter);
 }
 
-function showChapterReward(chapter) {
+function showChapterReward(chapter, focusOrigin) {
     const reward = rooftopActivities[chapter.id].reward;
     const content = document.createElement("div");
     content.className = "rooftop-reward";
@@ -498,7 +522,7 @@ function showChapterReward(chapter) {
 
     if (next) {
         actions.append(createActivityButton("Next: " + next.title, () => startChapterFromReward(next)));
-        openRooftopDialog("Chapter complete", content);
+        openRooftopDialog("Chapter complete", content, undefined, focusOrigin);
         return;
     }
 
@@ -510,7 +534,7 @@ function showChapterReward(chapter) {
         createRewardLink("Email Ziya", "mailto:" + email),
         createActivityButton("Play again", playAgain),
     );
-    openRooftopDialog("All " + maxEntries + " CV entries unlocked", content);
+    openRooftopDialog("All " + maxEntries + " CV entries unlocked", content, undefined, focusOrigin);
 }
 
 function completeChapter(chapter) {
@@ -525,7 +549,7 @@ function completeChapter(chapter) {
     showChapterReward(chapter);
 }
 
-function useTerminal() {
+function useTerminal(focusOrigin) {
     if (!isTerminalNearby()) {
         showTerminalHint("Move closer to the terminal.");
         return;
@@ -543,18 +567,18 @@ function useTerminal() {
     terminalHintUntil = 0;
 
     if (completedChapters.has(chapter.id)) {
-        showChapterReward(chapter);
+        showChapterReward(chapter, focusOrigin);
         return;
     }
 
-    openRooftopActivity(rooftopActivities[chapter.id], { onComplete: () => completeChapter(chapter) });
+    openRooftopActivity(rooftopActivities[chapter.id], { onComplete: () => completeChapter(chapter) }, focusOrigin);
 }
 
-function runControlAction(action) {
+function runControlAction(action, focusOrigin = canvas) {
     if (action === "jump") {
         bufferedJump = movement.jumpBuffer;
     } else if (action === "use") {
-        useTerminal();
+        useTerminal(focusOrigin);
     }
 }
 
@@ -569,6 +593,7 @@ function startRooftopRun(chapter) {
     }
 
     if (rooftopDialog.open) {
+        dialogReturnFocus = undefined;
         disposeRooftopDialogActivity();
         rooftopDialog.close();
     }
@@ -577,6 +602,7 @@ function startRooftopRun(chapter) {
     clearRooftopInput();
     hideCvReveal();
     cvAnnouncement.textContent = "";
+    terminalAnnouncement.textContent = "";
     pickupBursts = [];
     terminalHintUntil = 0;
     rooftopStatus.textContent = "";
@@ -607,6 +633,7 @@ function returnToCover() {
     clearRooftopInput();
     hideCvReveal();
     cvAnnouncement.textContent = "";
+    terminalAnnouncement.textContent = "";
     pickupBursts = [];
     rooftopView.hidden = true;
     cover.hidden = false;
@@ -687,7 +714,7 @@ window.addEventListener("keydown", (event) => {
         event.preventDefault();
         if (!event.repeat && !heldKeys.has(event.code)) {
             heldKeys.set(event.code, action);
-            runControlAction(action);
+            runControlAction(action, event.target.closest("[data-rooftop-control]") || canvas);
             syncControlButtons();
         }
     }
@@ -711,7 +738,7 @@ controls.addEventListener("pointerdown", (event) => {
     button.setPointerCapture(event.pointerId);
     const action = button.dataset.rooftopControl;
     heldPointers.set(event.pointerId, action);
-    runControlAction(action);
+    runControlAction(action, button);
     syncControlButtons();
 });
 
@@ -724,9 +751,9 @@ for (const eventType of ["pointerup", "pointercancel", "lostpointercapture"]) {
 }
 
 controls.addEventListener("click", (event) => {
-    const action = event.target.closest("[data-rooftop-control]")?.dataset.rooftopControl;
-    if (activeChapter && !rooftopDialog.open && event.detail === 0) {
-        runControlAction(action);
+    const button = event.target.closest("[data-rooftop-control]");
+    if (activeChapter && button && !rooftopDialog.open && event.detail === 0) {
+        runControlAction(button.dataset.rooftopControl, button);
     }
 });
 
@@ -735,8 +762,15 @@ for (const button of document.querySelectorAll("[data-open-cv-log]")) {
 }
 
 rooftopDialog.addEventListener("close", () => {
-    if (!rooftopDialog.open) {
-        disposeRooftopDialogActivity();
+    if (rooftopDialog.open) {
+        return;
+    }
+
+    disposeRooftopDialogActivity();
+    const focusTarget = dialogReturnFocus;
+    dialogReturnFocus = undefined;
+    if (focusTarget?.isConnected && focusTarget.getClientRects().length > 0) {
+        focusTarget.focus({ preventScroll: true });
     }
 });
 

@@ -1,4 +1,11 @@
 /** Platforms use [x, surfaceY, width]. Collectibles use their center point. */
+const rooftopDoorway = {
+    width: 88,
+    height: 106,
+    approach: 34,
+    verticalReach: 44,
+};
+
 const rooftopChapters = [
     {
         id: "logic",

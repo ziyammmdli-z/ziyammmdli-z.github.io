@@ -23,7 +23,12 @@ if (fullscreenButton) {
             fullscreenStatus.textContent = "Fullscreen couldn’t be changed. Try again.";
         }
 
-        document.addEventListener("fullscreenchange", syncFullscreenState);
+        document.addEventListener("fullscreenchange", () => {
+            syncFullscreenState();
+            if (document.activeElement === fullscreenButton) {
+                document.querySelector(".rooftop-game:not([hidden]) canvas")?.focus({ preventScroll: true });
+            }
+        });
         document.addEventListener("fullscreenerror", showFullscreenError);
         syncFullscreenState();
 

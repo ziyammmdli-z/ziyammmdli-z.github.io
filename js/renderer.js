@@ -17,7 +17,7 @@ function createRooftopRenderer(canvas, background = null) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     return {
-        draw(chapter, player, terminalNearby, collectedEntries, timestamp = performance.now(), pickupBursts = [], terminalReady = true) {
+        draw(chapter, player, collectedEntries, terminal, timestamp, pickupBursts) {
             const density = window.devicePixelRatio || 1;
             const cssWidth = canvas.clientWidth;
             const cssHeight = canvas.clientHeight;
@@ -41,7 +41,22 @@ function createRooftopRenderer(canvas, background = null) {
             const viewHeight = cssHeight / playScale;
             const floorScreenY = Math.min(cssHeight * 0.82, cssHeight - 68);
             const viewTop = 540 - floorScreenY / playScale;
-            const cameraX = Math.max(0, Math.min(player.x - viewWidth * 0.4, chapter.length - viewWidth));
+            const maxCameraX = Math.max(0, chapter.length - viewWidth);
+            const [doorX, doorY] = chapter.terminal;
+            let cameraX = Math.max(0, Math.min(player.x - viewWidth * 0.4, maxCameraX));
+            if (terminal.nearby) {
+                const clearance = rooftopDoorway.width / 2 + 10;
+                cameraX = Math.max(0, Math.min(maxCameraX,
+                    Math.max(doorX + clearance - viewWidth, Math.min(cameraX, doorX - clearance))));
+            }
+
+            if (cssHeight <= 432 && cssWidth >= 528) {
+                // Bring the doorway into the space between the HUD panels on short screens.
+                const distance = Math.abs(player.x - doorX);
+                const doorFraming = Math.max(0, Math.min(1, (300 - distance) / 200));
+                const doorCameraX = Math.max(0, doorX - viewWidth / 2);
+                cameraX += (doorCameraX - cameraX) * doorFraming;
+            }
             const scene = rooftopScenes[chapter.id];
             const isPitLane = chapter.id === "pit";
             const time = reducedMotion.matches ? 0 : timestamp / 1000;
@@ -84,7 +99,13 @@ function createRooftopRenderer(canvas, background = null) {
                 }
             }
 
-            drawRooftopTerminal(context, chapter.terminal, terminalNearby, chapter.color, isPitLane, time, terminalReady);
+            if (doorX + 160 >= cameraX && doorX - 160 <= cameraX + viewWidth) {
+                drawRooftopTerminal(context, doorX, doorY, chapter.color, isPitLane, time, terminal.state);
+                if (terminal.label) {
+                    drawRooftopDoorSign(context, terminal.label, doorX, doorY, player.x, chapter.color,
+                        { cameraX, viewWidth, viewTop, playScale, isPitLane });
+                }
+            }
             if (!reducedMotion.matches) {
                 for (const burst of pickupBursts) {
                     drawRooftopPickupBurst(context, burst, timestamp);
@@ -417,43 +438,119 @@ function drawRooftopPickupBurst(context, burst, timestamp) {
     context.restore();
 }
 
-function drawRooftopTerminal(context, terminal, nearby, color, isPitLane, time, terminalReady) {
-    const [x, y] = terminal;
-    context.fillStyle = "#455562";
-    context.fillRect(x - 11, y - 23, 22, 23);
-    context.fillStyle = "#192630";
-    context.fillRect(x - 15, y - 5, 30, 5);
-    context.fillRect(x - 18, y - 47, 36, 27);
-    context.fillStyle = "#586d7e";
-    context.fillRect(x - 18, y - 47, 36, 2);
-    context.fillStyle = "#101721";
-    context.fillRect(x - 15, y - 43, 30, 19);
-    context.fillStyle = terminalReady ? color : "#455562";
-    context.globalAlpha = nearby ? 1 : 0.56;
-    context.fillRect(x - 12, y - 41, 24, 15);
-    context.globalAlpha = 1;
-    context.fillStyle = "#192630";
-    context.fillRect(x - 8, y - 37, 12, 2);
-    context.fillRect(x - 8, y - 32, 16, 2);
+function drawRooftopTerminal(context, x, y, color, isPitLane, time, state) {
+    const { width, height } = rooftopDoorway;
+    const left = x - width / 2;
+    const top = y - height;
+    const lit = state !== "locked";
+    const trim = lit ? color : "#7a8995";
 
-    if (isPitLane) {
-        drawPitStartingLights(context, x, y - 72, time);
+    context.save();
+    context.fillStyle = "#111a27";
+    context.fillRect(left, top, width, height);
+    context.fillStyle = "#334758";
+    context.fillRect(left + 3, top + 3, width - 6, height - 3);
+
+    const interior = context.createLinearGradient(x, top + 17, x, y);
+    if (lit) {
+        interior.addColorStop(0, color + "d9");
+        interior.addColorStop(0.26, color + "40");
+        interior.addColorStop(1, "#15212e");
+    } else {
+        interior.addColorStop(0, "#354755");
+        interior.addColorStop(1, "#1b2531");
     }
+    context.fillStyle = interior;
+    context.fillRect(left + 12, top + 16, width - 24, height - 21);
 
-    if (nearby && terminalReady) {
-        const promptY = y - (isPitLane ? 119 : 82);
-        context.fillStyle = "#101721";
-        context.fillRect(x - 45, promptY, 90, 26);
-        context.strokeStyle = color;
-        context.lineWidth = 1.5;
-        context.strokeRect(x - 45, promptY, 90, 26);
+    context.fillStyle = trim;
+    context.fillRect(left + 3, top + 3, width - 6, 3);
+    context.fillRect(left + 8, top + 16, 4, height - 22);
+    context.fillRect(left + width - 12, top + 16, 4, height - 22);
+
+    if (state === "ready") {
+        context.save();
+        context.globalAlpha = 0.77 + Math.sin(time * 2) * 0.08;
+        context.shadowColor = color;
+        context.shadowBlur = 14;
         context.fillStyle = color;
-        context.font = "bold 17px monospace";
-        context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillText("E / USE", x, promptY + 13);
-        context.textBaseline = "alphabetic";
+        context.fillRect(x - 26, top + 10, 52, 6);
+        context.fillRect(x - 26, y - 7, 52, 2);
+        context.restore();
+    } else {
+        context.fillRect(x - 26, top + 10, 52, 4);
     }
+
+    context.fillStyle = "#0f1723";
+    context.fillRect(x - 15, top + 43, 30, 30);
+    context.strokeStyle = trim;
+    context.lineWidth = 2;
+    context.strokeRect(x - 15, top + 43, 30, 30);
+    context.lineJoin = "round";
+    context.lineCap = "round";
+
+    if (state === "locked") {
+        context.fillStyle = "#a5b0b8";
+        context.fillRect(x - 7, top + 55, 14, 10);
+        context.beginPath();
+        context.arc(x, top + 55, 4.5, Math.PI, Math.PI * 2);
+        context.stroke();
+    } else {
+        context.beginPath();
+        if (state === "completed") {
+            context.moveTo(x - 7, top + 58);
+            context.lineTo(x - 2, top + 63);
+            context.lineTo(x + 8, top + 53);
+        } else {
+            context.moveTo(x - 4, top + 51);
+            context.lineTo(x + 4, top + 58);
+            context.lineTo(x - 4, top + 65);
+        }
+        context.stroke();
+    }
+
+    context.fillStyle = "#0f1723";
+    context.fillRect(left - 3, y - 5, width + 6, 5);
+    context.fillStyle = trim;
+    context.fillRect(left - 1, y - 5, width + 2, 2);
+    if (isPitLane) {
+        drawPitStartingLights(context, x, top - 25, time);
+    }
+    context.restore();
+}
+
+function drawRooftopDoorSign(context, label, doorX, doorY, playerX, color, view) {
+    const { cameraX, viewWidth, viewTop, playScale, isPitLane } = view;
+    const viewportEnd = cameraX + viewWidth;
+    context.save();
+    context.font = "700 " + Math.max(15, 13 / playScale) + "px Roboto, sans-serif";
+    const width = context.measureText(label).width + 24;
+    const height = Math.max(24, 21 / playScale);
+    const idealY = doorY - rooftopDoorway.height - height - (isPitLane ? 42 : 9);
+    const minimumY = viewTop + 148 / playScale;
+    const y = Math.max(idealY, minimumY);
+
+    let centerX = doorX;
+    if (idealY < minimumY) {
+        const preferredSide = playerX <= doorX ? 1 : -1;
+        const sideOffset = rooftopDoorway.width / 2 + width / 2 + 8;
+        const besideDoor = doorX + preferredSide * sideOffset;
+        if (besideDoor - width / 2 >= cameraX && besideDoor + width / 2 <= viewportEnd) {
+            centerX = besideDoor;
+        }
+    }
+
+    const x = Math.max(cameraX + 5, Math.min(centerX - width / 2, viewportEnd - width - 5));
+    context.fillStyle = "#101721f5";
+    context.fillRect(x, y, width, height);
+    context.strokeStyle = color;
+    context.lineWidth = 1;
+    context.strokeRect(x, y, width, height);
+    context.fillStyle = "#fff3de";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(label, x + width / 2, y + height / 2);
+    context.restore();
 }
 
 function drawPitStartingLights(context, x, y, time) {
