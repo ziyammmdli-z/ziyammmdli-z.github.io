@@ -1,9 +1,9 @@
 /** Draw the Canvas scene in world units, independently of the physics. */
 const rooftopScenes = {
-    logic: { focusX: 0.47, focusY: 0.49, tint: 0.08 },
-    code: { focusX: 0.54, focusY: 0.51, tint: 0.10 },
-    pit: { focusX: 0.61, focusY: 0.58, tint: 0.13 },
-    robot: { focusX: 0.40, focusY: 0.46, tint: 0.11 },
+    logic: { focusOffset: 0, tint: 0.08 },
+    code: { focusOffset: 0.018, tint: 0.10 },
+    pit: { focusOffset: 0.033, tint: 0.13 },
+    robot: { focusOffset: -0.018, tint: 0.11 },
 };
 
 function createRooftopRenderer(canvas, background = null) {
@@ -69,12 +69,11 @@ function createRooftopRenderer(canvas, background = null) {
                 drawRooftopArtwork(context, background, backdropWidth, backdropHeight, cameraX, scene);
             } else {
                 drawRooftopSky(context, backdropWidth, backdropHeight, cameraX);
+                context.fillStyle = chapter.color;
+                context.globalAlpha = scene.tint;
+                context.fillRect(0, 0, backdropWidth, backdropHeight);
+                context.globalAlpha = 1;
             }
-
-            context.fillStyle = chapter.color;
-            context.globalAlpha = scene.tint;
-            context.fillRect(0, 0, backdropWidth, backdropHeight);
-            context.globalAlpha = 1;
 
             if (isPitLane) {
                 drawPitCircuit(context, backdropWidth, cameraX, time);
@@ -121,21 +120,22 @@ function createRooftopRenderer(canvas, background = null) {
 }
 
 function drawRooftopArtwork(context, image, width, height, cameraX, scene) {
-    // Keep a little extra image outside the viewport so the crop can move with the camera.
-    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight) * 1.1;
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
     const imageWidth = image.naturalWidth * scale;
     const imageHeight = image.naturalHeight * scale;
-    const extraWidth = imageWidth - width;
-    const x = Math.min(extraWidth, extraWidth * scene.focusX + cameraX * 0.045);
-    const y = (imageHeight - height) * scene.focusY;
+    const extraWidth = Math.max(0, imageWidth - width);
+    // Keep the three towers and their shoreline in the narrow portrait crop.
+    const focus = (width < height ? 0.8 : 0.63) + scene.focusOffset;
+    const parallax = Math.min(cameraX * 0.018, extraWidth * 0.026, 24);
+    const x = Math.min(extraWidth, extraWidth * focus + parallax);
+    const y = Math.max(0, imageHeight - height) * 0.9;
 
     context.drawImage(image, -x, -y, imageWidth, imageHeight);
-    const shade = context.createLinearGradient(0, 0, 0, height);
-    shade.addColorStop(0, "#10172116");
-    shade.addColorStop(0.52, "#10172128");
-    shade.addColorStop(1, "#101721bc");
+    const shade = context.createLinearGradient(0, 0, 0, height * 0.55);
+    shade.addColorStop(0, "#10172130");
+    shade.addColorStop(1, "#10172100");
     context.fillStyle = shade;
-    context.fillRect(0, 0, width, height);
+    context.fillRect(0, 0, width, height * 0.55);
 }
 
 function drawRooftopSky(context, width, height, cameraX) {

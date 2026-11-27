@@ -79,7 +79,7 @@ The browser saves the current chapter, unlocked entries, completions, rooftop ch
 ## Image and font credits
 
 - Ziya Məmmədli supplied the portrait and the Group 4 photographs for Breadboard Logic, Hour of AI, and the EV3 test track.
-- The Baku-inspired fallback skyline and game graphics are drawn in Canvas. To use separate Baku artwork, put it at **assets/images/baku-night.webp** and set the landing section’s **data-baku-artwork** attribute in **index.html** to **./assets/images/baku-night.webp**.
+- The landing cover and rooftop chapters use the supplied Baku waterfront panorama at **assets/images/baku-night.webp**. The WebP preserves the original pixels. Canvas draws the fallback skyline and game graphics.
 - The repository link uses the [GitHub mark](https://brand.github.com/foundations/logo).
 - Roboto by the Roboto Project Authors and Space Mono by the Space Mono Project Authors use the SIL Open Font License. Both fonts are included locally. [Roboto license](assets/fonts/Roboto-OFL.txt) · [Space Mono license](assets/fonts/SpaceMono-OFL.txt)
 - The Hour of AI project used Microsoft’s [MakeCode Bug Arena activity](https://arcade.makecode.com/skillmap/educator-info/bug-arena-info).

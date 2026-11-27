@@ -6,17 +6,29 @@
 }
 
 .landing {
+    --cover-focus: 64% 90%;
+    position: relative;
+    isolation: isolate;
     display: flex;
-    background-color: var(--background);
+    background: var(--background);
+}
+
+.landing::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 100%;
+    height: min(100%, 100svh);
     background-image:
-        linear-gradient(90deg, rgba(10, 16, 25, 0.98), rgba(10, 16, 25, 0.83) 30%, rgba(10, 16, 25, 0.23) 72%, transparent),
-        linear-gradient(0deg, rgba(10, 16, 25, 0.93), transparent 48%),
+        linear-gradient(90deg, #0a10198c, #0a101935 37%, transparent 65%),
+        linear-gradient(0deg, #101721 0%, #1017211f 19%, transparent 40%),
         var(--cover-art, none),
-        radial-gradient(ellipse at 84% 74%, #725147, transparent 42%),
+        radial-gradient(ellipse at 82% 70%, #725147, transparent 48%),
         linear-gradient(135deg, #101721 25%, #203b52 72%, #293641);
-    background-position: center, center, 62% center, center, center;
+    background-position: center, center, var(--cover-focus), center, center;
     background-size: cover;
     background-repeat: no-repeat;
+    content: "";
 }
 
 .landing-layout {
@@ -45,6 +57,7 @@
 .landing-profile {
     display: grid;
     width: 100%;
+    align-self: start;
     gap: 0.875rem;
     padding: 0.875rem;
 }
@@ -53,7 +66,7 @@
     display: block;
     width: 100%;
     height: auto;
-    max-height: 15.5rem;
+    max-height: 11.25rem;
     aspect-ratio: 6 / 5;
     border-radius: 0.625rem;
     object-fit: cover;
@@ -251,16 +264,28 @@
     font-size: 0.875rem;
 }
 
-@media (max-width: 46rem) {
+@media (orientation: portrait) {
     .landing {
-        background-image:
-            linear-gradient(90deg, rgba(10, 16, 25, 0.94), rgba(10, 16, 25, 0.58) 70%, rgba(10, 16, 25, 0.34)),
-            linear-gradient(0deg, rgba(10, 16, 25, 0.95), transparent 66%),
-            var(--cover-art, none),
-            radial-gradient(ellipse at 84% 74%, #725147, transparent 48%),
-            linear-gradient(135deg, #101721 25%, #203b52 72%, #293641);
+        --cover-focus: 81% 90%;
     }
 
+    .landing::before {
+        background-image:
+            linear-gradient(90deg, #0a10194d, transparent 80%),
+            linear-gradient(0deg, #101721 0%, #10172124 18%, transparent 41%),
+            var(--cover-art, none),
+            radial-gradient(ellipse at 82% 70%, #725147, transparent 48%),
+            linear-gradient(135deg, #101721 25%, #203b52 72%, #293641);
+    }
+}
+
+@media (max-width: 42rem) and (orientation: portrait) {
+    .landing-hero {
+        row-gap: clamp(2rem, 12svh, 6.5rem);
+    }
+}
+
+@media (max-width: 46rem) {
     .chapter-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
