@@ -18,6 +18,7 @@ const chapterEntries = document.querySelector("[data-chapter-entries]");
 const totalEntries = document.querySelectorAll("[data-total-entries]");
 const maxEntries = rooftopChapters.reduce((total, chapter) => total + chapter.collectibles.length, 0);
 const cvReveal = document.querySelector("[data-cv-reveal]");
+const compactReveal = window.matchMedia("(max-height: 28rem) and (orientation: landscape)");
 const cvRevealTitle = document.querySelector("[data-cv-reveal-title]");
 const cvRevealDescription = document.querySelector("[data-cv-reveal-description]");
 const cvAnnouncement = document.querySelector("[data-cv-announcement]");
@@ -302,21 +303,22 @@ function setCvDescription(target, entry) {
 
 function hideCvReveal() {
     window.clearTimeout(cvRevealTimer);
-
-    if (!cvReveal.hidden && cvReveal.contains(document.activeElement)) {
-        canvas.focus({ preventScroll: true });
-    }
-
     cvReveal.hidden = true;
+    cvReveal.removeAttribute("data-fading");
 }
 
 function revealCvEntry(entry) {
     window.clearTimeout(cvRevealTimer);
     cvRevealTitle.textContent = entry.title;
-    setCvDescription(cvRevealDescription, entry);
+    cvRevealDescription.textContent = entry.description;
+    cvReveal.removeAttribute("data-fading");
     cvReveal.hidden = false;
     cvAnnouncement.textContent = entry.title + ". " + entry.description;
-    cvRevealTimer = window.setTimeout(hideCvReveal, 8000);
+
+    cvRevealTimer = window.setTimeout(() => {
+        cvReveal.setAttribute("data-fading", "");
+        cvRevealTimer = window.setTimeout(hideCvReveal, 260);
+    }, 8000);
 }
 
 function disposeRooftopDialogActivity() {
@@ -408,7 +410,10 @@ function drawRooftopFrame(now) {
         pickupBursts = pickupBursts.filter(burst => burst.end > now);
     }
 
-    renderer.draw(activeChapter, player, nearby, collectedEntries, now, pickupBursts, ready);
+    const playerScreenFraction = renderer.draw(activeChapter, player, nearby, collectedEntries, now, pickupBursts, ready);
+    if (!cvReveal.hidden && compactReveal.matches) {
+        cvReveal.toggleAttribute("data-player-on-right", playerScreenFraction > 0.5);
+    }
     frameRequest = requestAnimationFrame(drawRooftopFrame);
 }
 

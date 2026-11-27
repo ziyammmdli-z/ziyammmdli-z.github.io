@@ -93,6 +93,8 @@ function createRooftopRenderer(canvas, background = null) {
 
             drawRooftopStudent(context, player);
             context.restore();
+
+            return (player.x - cameraX) / viewWidth;
         },
     };
 }
