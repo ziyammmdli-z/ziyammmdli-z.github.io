@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Ziya Məmmədli’s SITE 1101 projects at ADA University.">
+    <title>Projects | Ziya Məmmədli</title>
+    <link rel="icon" href="./assets/images/profile.jpg" type="image/jpeg">
+    <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/projects.css">
+    <script src="./js/main.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="site-name" href="./index.html" aria-label="Ziya Məmmədli, Home">
+                <img class="profile-avatar" src="./assets/images/profile.jpg" width="36" height="36" alt="">
+                <span class="site-name-text">Ziya Məmmədli</span>
+            </a>
+            <nav aria-label="Main">
+                <ul class="nav-list">
+                    <li><a href="./index.html">Home</a></li>
+                    <li><a href="./about.html">About</a></li>
+                    <li><a href="./projects.html" aria-current="page">Projects</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content" class="container content-page" tabindex="-1">
+        <div class="projects-intro">
+            <p class="projects-course">SITE 1101 · Fall 2026</p>
+            <h1>Projects.</h1>
+            <p class="intro-copy">Three team assignments from Principles of Information Systems, from testing a pair of inputs to planning how a robot will steer.</p>
+        </div>
+
+        <div class="project-list">
+            <section class="panel project-row" aria-labelledby="project-1-title">
+                <figure class="project-media">
+                    <img src="./assets/images/breadboard-logic.jpg" width="1280" height="589" alt="Hands working on a breadboard with jumper wires and a green LED. An inset shows a circuit illustration.">
+                    <table class="truth-table">
+                        <caption>AND gate truth table</caption>
+                        <thead>
+                            <tr><th scope="col">Input A</th><th scope="col">Input B</th><th scope="col">LED output</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>0</td><td>0</td><td>0</td></tr>
+                            <tr><td>0</td><td>1</td><td>0</td></tr>
+                            <tr><td>1</td><td>0</td><td>0</td></tr>
+                            <tr><td>1</td><td>1</td><td>1</td></tr>
+                        </tbody>
+                    </table>
+                    <figcaption>Group 4’s breadboard build with an inset circuit illustration.</figcaption>
+                </figure>
+                <div class="project-copy">
+                    <h2 id="project-1-title">Project 1 — Breadboard logic</h2>
+                    <p>Group 4 used transistors, resistors, and LEDs to build logic gates on a breadboard. A truth table shows the expected output for each input combination. Our AND gate’s LED lights only when both inputs are 1.</p>
+                    <p>I built the entire AND gate circuit and part of the XOR gate circuit. I also edited part of our project video.</p>
+                    <div class="project-actions">
+                        <a class="button" href="./index.html#logic-lab">Play Logic Lab</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel project-row" aria-labelledby="project-2-title">
+                <figure class="project-media">
+                    <img src="./assets/images/hour-of-code.jpg" width="1320" height="725" loading="lazy" alt="A laptop in a computer lab displays a slide reading Presented by Group 4.">
+                    <figcaption>Group 4’s slides for the Hour of AI school visit.</figcaption>
+                </figure>
+                <div class="project-copy">
+                    <h2 id="project-2-title">Project 2 — Hour of Code</h2>
+                    <p>Group 4 ran an Hour of AI session at Masazır hazırlıq məktəbi using Microsoft MakeCode Arcade’s AI Bug Arena. With four computers, the students worked in small groups and took turns choosing blocks and testing their programs.</p>
+                    <p>I prepared slides introducing ADA’s programs and our group’s majors. During the visit, I explained the Back-and-Forth Algorithm to the students. I also practiced the Random Algorithm activity.</p>
+                    <div class="project-actions">
+                        <a class="button" href="./index.html#code-club">Play Code Club</a>
+                        <a class="project-resource" href="https://arcade.makecode.com/skillmap/educator-info/bug-arena-info">MakeCode Bug Arena activity</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel project-row" aria-labelledby="project-3-title">
+                <figure class="project-media">
+                    <img src="./assets/images/ev3-line-following.jpg" width="1320" height="725" loading="lazy" alt="A LEGO Mindstorms EV3 robot beside a black tape track on a tiled floor.">
+                    <figcaption>Group 4’s EV3 robot on the taped test track.</figcaption>
+                </figure>
+                <div class="project-copy">
+                    <h2 id="project-3-title">Project 3 — A robot that follows a line</h2>
+                    <p>Group 4’s assignment was to make a LEGO Mindstorms EV3 robot follow a marked path. The robot uses sensor readings to detect the line and adjusts its drive motors when it drifts.</p>
+                    <p>I wrote the EV3 code and got the robot to follow a square track. We used that track for our final demonstration after we were told it met the requirement.</p>
+                    <div class="project-actions">
+                        <a class="button" href="./index.html#robotics-studio">Play Robotics Studio</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p>© <span data-current-year>2026</span> Ziya Məmmədli</p>
+            <a class="repository-link" href="https://github.com/ziyammmdli-z/ziyammmdli-z.github.io">
+                <img src="./assets/images/github-mark.svg" width="20" height="20" alt="">
+                GitHub repository
+            </a>
+        </div>
+    </footer>
+</body>
+</html>

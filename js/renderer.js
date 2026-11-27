@@ -1,0 +1,507 @@
+/** Draw the Canvas scene in world units, independently of the physics. */
+const rooftopScenes = {
+    logic: { focusX: 0.47, focusY: 0.49, tint: 0.08 },
+    code: { focusX: 0.54, focusY: 0.51, tint: 0.10 },
+    pit: { focusX: 0.61, focusY: 0.58, tint: 0.13 },
+    robot: { focusX: 0.40, focusY: 0.46, tint: 0.11 },
+};
+
+function createRooftopRenderer(canvas, background = null) {
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+        return null;
+    }
+
+    const viewHeight = 640;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    return {
+        draw(chapter, player, terminalNearby, collectedEntries, timestamp = performance.now(), pickupBursts = [], terminalReady = true) {
+            const density = Math.min(window.devicePixelRatio || 1, 3);
+            const width = Math.round(canvas.clientWidth * density);
+            const height = Math.round(canvas.clientHeight * density);
+
+            if (!width || !height) {
+                return;
+            }
+
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+                context.imageSmoothingQuality = "high";
+            }
+
+            const scale = height / viewHeight;
+            const viewWidth = width / scale;
+            const cameraX = Math.max(0, Math.min(player.x - viewWidth * 0.4, chapter.length - viewWidth));
+            const scene = rooftopScenes[chapter.id];
+            const isPitLane = chapter.id === "pit";
+            const time = reducedMotion.matches ? 0 : timestamp / 1000;
+
+            context.setTransform(scale, 0, 0, scale, 0, 0);
+
+            if (background?.complete && background.naturalWidth > 0) {
+                drawRooftopArtwork(context, background, viewWidth, viewHeight, cameraX, scene);
+            } else {
+                drawRooftopSky(context, viewWidth, viewHeight, cameraX);
+            }
+
+            context.fillStyle = chapter.color;
+            context.globalAlpha = scene.tint;
+            context.fillRect(0, 0, viewWidth, viewHeight);
+            context.globalAlpha = 1;
+
+            if (isPitLane) {
+                drawPitCircuit(context, viewWidth, cameraX, time);
+            }
+
+            context.save();
+            context.translate(-cameraX, 0);
+
+            for (const [platforms, ledge] of [[chapter.rooftops, false], [chapter.ledges, true]]) {
+                for (const platform of platforms) {
+                    const [x, , platformWidth] = platform;
+                    if (x < cameraX + viewWidth && x + platformWidth > cameraX) {
+                        drawRooftopPlatform(context, platform, viewHeight, ledge, chapter.color);
+                    }
+                }
+            }
+
+            for (const entry of chapter.collectibles) {
+                if (!collectedEntries.has(entry) && entry.x > cameraX - 16 && entry.x < cameraX + viewWidth + 16) {
+                    drawRooftopCollectible(context, entry, chapter.collectibleStyle, chapter.color, time);
+                }
+            }
+
+            drawRooftopTerminal(context, chapter.terminal, terminalNearby, chapter.color, isPitLane, time, terminalReady);
+            if (!reducedMotion.matches) {
+                for (const burst of pickupBursts) {
+                    drawRooftopPickupBurst(context, burst, timestamp);
+                }
+            }
+
+            drawRooftopStudent(context, player);
+            context.restore();
+        },
+    };
+}
+
+function drawRooftopArtwork(context, image, width, height, cameraX, scene) {
+    // Keep a little extra image outside the viewport so the crop can move with the camera.
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight) * 1.1;
+    const imageWidth = image.naturalWidth * scale;
+    const imageHeight = image.naturalHeight * scale;
+    const extraWidth = imageWidth - width;
+    const x = Math.min(extraWidth, extraWidth * scene.focusX + cameraX * 0.045);
+    const y = (imageHeight - height) * scene.focusY;
+
+    context.drawImage(image, -x, -y, imageWidth, imageHeight);
+    const shade = context.createLinearGradient(0, 0, 0, height);
+    shade.addColorStop(0, "#10172116");
+    shade.addColorStop(0.52, "#10172128");
+    shade.addColorStop(1, "#101721bc");
+    context.fillStyle = shade;
+    context.fillRect(0, 0, width, height);
+}
+
+function drawRooftopSky(context, width, height, cameraX) {
+    const sky = context.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, "#0d1628");
+    sky.addColorStop(0.53, "#243c57");
+    sky.addColorStop(0.79, "#654650");
+    sky.addColorStop(1, "#402e3d");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, width, height);
+
+    const horizon = context.createRadialGradient(width * 0.66, 464, 24, width * 0.66, 464, width * 0.56);
+    horizon.addColorStop(0, "#de985243");
+    horizon.addColorStop(1, "#de985200");
+    context.fillStyle = horizon;
+    context.fillRect(0, 0, width, height);
+
+    context.fillStyle = "#fff3de";
+    for (let i = 0; i < 30; i++) {
+        const x = ((i * 173 + 29) % 1000) / 1000 * width - cameraX * 0.035;
+        const y = 25 + (i * 67) % 232;
+        const size = i % 5 === 0 ? 2 : 1.4;
+        context.globalAlpha = i % 5 === 0 ? 0.78 : 0.42;
+        context.fillRect((x + width) % width, y, size, size);
+    }
+    context.globalAlpha = 1;
+
+    const moonX = width * 0.83 - cameraX * 0.025;
+    const moonGlow = context.createRadialGradient(moonX, 112, 14, moonX, 112, 54);
+    moonGlow.addColorStop(0, "#ffe6b93d");
+    moonGlow.addColorStop(1, "#ffe6b900");
+    context.fillStyle = moonGlow;
+    context.fillRect(moonX - 54, 58, 108, 108);
+    context.fillStyle = "#f7ebd8";
+    context.beginPath();
+    context.arc(moonX, 112, 17, 0, Math.PI * 2);
+    context.fill();
+
+    drawRooftopSkyline(context, width, height, cameraX * 0.12, 62, 82, "#3a3b54", "#a0766e");
+    drawRooftopSkyline(context, width, height, cameraX * 0.21, 97, 112, "#263448", "#ad7757");
+
+    const towersX = width * 0.57 - cameraX * 0.105;
+    const towerScale = Math.min(1, width / 490);
+    context.save();
+    context.translate(towersX, 510);
+    context.scale(towerScale, towerScale);
+    drawFlameTower(context, -79, 0, 57, 206, 1);
+    drawFlameTower(context, 73, 7, 65, 225, -1);
+    drawFlameTower(context, 0, 0, 78, 264, 1);
+    context.restore();
+
+    drawRooftopSkyline(context, width, height, cameraX * 0.32, 115, 82, "#1a2739", "#bd895e");
+}
+
+function drawRooftopSkyline(context, width, height, offset, spacing, skylineHeight, color, windowLight) {
+    const first = Math.floor(offset / spacing);
+    const last = Math.ceil((offset + width) / spacing);
+
+    for (let i = first; i < last; i++) {
+        const x = Math.round(i * spacing - offset);
+        const roof = height - skylineHeight - (i * 53 + spacing) % 125;
+        const buildingWidth = spacing - 7;
+        const setback = 8 + i % 3 * 4;
+        context.fillStyle = color;
+        context.fillRect(x, roof, buildingWidth, height - roof);
+        context.fillRect(x + setback, roof - 8 - i % 4 * 3, buildingWidth * 0.46, 18);
+
+        if (i % 3 === 0) {
+            context.fillRect(x + setback + 8, roof - 26, 2, 20);
+        }
+
+        for (let y = roof + 17, row = 0; y < height - 5; y += 21, row++) {
+            for (let column = 0; 11 + column * 17 < buildingWidth - 7; column++) {
+                if ((i * 3 + column * 5 + row * 7) % 11 < 3) {
+                    context.fillStyle = windowLight;
+                    context.fillRect(x + 11 + column * 17, y, 5, row % 3 === 0 ? 8 : 5);
+                }
+            }
+        }
+    }
+}
+
+function drawFlameTower(context, x, y, width, height, facing) {
+    context.save();
+    context.translate(x, y);
+    context.scale(facing, 1);
+    context.beginPath();
+    context.moveTo(-width * 0.51, 0);
+    context.bezierCurveTo(-width * 0.49, -height * 0.53, -width * 0.27, -height * 0.92, width * 0.18, -height);
+    context.bezierCurveTo(width * 0.15, -height * 0.72, width * 0.56, -height * 0.35, width * 0.53, 0);
+    context.closePath();
+
+    const glass = context.createLinearGradient(-width * 0.4, -height, width * 0.45, 0);
+    glass.addColorStop(0, "#7593a5");
+    glass.addColorStop(0.43, "#3d6074");
+    glass.addColorStop(1, "#263647");
+    context.fillStyle = glass;
+    context.fill();
+    context.strokeStyle = "#82a1ad86";
+    context.lineWidth = 1.4;
+    context.stroke();
+    context.clip();
+
+    for (let floor = 1; floor * 8 < height; floor++) {
+        const floorY = -height + floor * 8;
+        context.fillStyle = floor % 5 === 0 ? "#ffba7a9c" : "#bad8da36";
+        context.fillRect(-width, floorY, width * 2, floor % 5 === 0 ? 2 : 1);
+    }
+
+    context.fillStyle = "#b8d4d72c";
+    context.fillRect(-width * 0.21, -height, width * 0.11, height);
+    context.restore();
+}
+
+function drawRooftopPlatform(context, platform, viewHeight, ledge, color) {
+    const [x, y, width] = platform;
+    const depth = ledge ? 17 : Math.max(24, viewHeight - y);
+    const facade = context.createLinearGradient(x, y, x, y + depth);
+    facade.addColorStop(0, ledge ? "#324759" : "#273a4c");
+    facade.addColorStop(1, ledge ? "#1a2939" : "#101c2b");
+    context.fillStyle = facade;
+    context.fillRect(x, y, width, depth);
+
+    if (ledge) {
+        context.fillStyle = "#121e2b";
+        context.fillRect(x + 8, y + 17, 7, 9);
+        context.fillRect(x + width - 15, y + 17, 7, 9);
+    } else {
+        context.fillStyle = "#101d2c";
+        context.fillRect(x, y + 10, 7, depth - 10);
+        context.fillRect(x + width - 7, y + 10, 7, depth - 10);
+
+        for (let floorY = y + 25; floorY + 16 <= viewHeight; floorY += 34) {
+            for (let windowX = x + 18, column = 0; windowX + 17 < x + width - 12; windowX += 44, column++) {
+                const warm = (column * 3 + Math.floor(floorY / 34) + Math.floor(x / 60)) % 8 < 6;
+                context.fillStyle = "#152336";
+                context.fillRect(windowX - 2, floorY - 3, 19, 21);
+                context.fillStyle = warm ? "#dba26c" : "#30465a";
+                context.fillRect(windowX, floorY, 15, 14);
+                context.fillStyle = warm ? "#785443" : "#202f42";
+                context.fillRect(windowX + 7, floorY, 1.5, 14);
+                context.fillRect(windowX, floorY + 7, 15, 1.5);
+                context.fillStyle = "#4e5e6b";
+                context.fillRect(windowX - 2, floorY + 15, 19, 2);
+            }
+
+            context.fillStyle = "#43596a";
+            context.fillRect(x + 7, floorY - 8, width - 14, 1.5);
+        }
+    }
+
+    context.fillStyle = "#101721";
+    context.fillRect(x, y + 3, width, 8);
+    context.fillStyle = "#576c7c";
+    context.fillRect(x, y + 7, width, 3);
+    context.fillStyle = ledge ? color : "#cdd6da";
+    context.fillRect(x, y, width, 3);
+    context.fillRect(x, y + 3, 2, 5);
+    context.fillRect(x + width - 2, y + 3, 2, 5);
+}
+
+function pitCircuitPoint(phase, centerX, radiusX) {
+    const x = (Math.cos(phase) + Math.sin(phase * 2) * 0.17) * radiusX;
+    return [centerX + x, 471 + Math.sin(phase) * 61 + Math.sin(phase * 3) * 7 + x * 0.035];
+}
+
+function drawPitCircuit(context, width, cameraX, time) {
+    const centerX = width * 0.52 - cameraX * 0.13;
+    const radiusX = Math.min(width * 0.41, 480);
+    context.save();
+    context.beginPath();
+
+    for (let step = 0; step < 72; step++) {
+        const [x, y] = pitCircuitPoint(step / 72 * Math.PI * 2, centerX, radiusX);
+        if (step === 0) {
+            context.moveTo(x, y);
+        } else {
+            context.lineTo(x, y);
+        }
+    }
+
+    context.closePath();
+    context.lineJoin = "round";
+    context.strokeStyle = "#101521";
+    context.lineWidth = 28;
+    context.stroke();
+    context.strokeStyle = "#9c7779";
+    context.lineWidth = 21;
+    context.stroke();
+    context.setLineDash([11, 10]);
+    context.strokeStyle = "#b55158";
+    context.stroke();
+    context.setLineDash([]);
+    context.strokeStyle = "#222a38";
+    context.lineWidth = 16;
+    context.stroke();
+    context.setLineDash([9, 15]);
+    context.lineDashOffset = -time * 7;
+    context.strokeStyle = "#6b6870";
+    context.lineWidth = 1.2;
+    context.stroke();
+
+    for (const [phase, paint] of [[time * 0.9 + 0.55, "#ff957b"], [time * 0.76 + 3.5, "#e6d4bc"]]) {
+        const [x, y] = pitCircuitPoint(phase, centerX, radiusX);
+        const [nextX, nextY] = pitCircuitPoint(phase + 0.018, centerX, radiusX);
+        context.save();
+        context.translate(x, y);
+        context.rotate(Math.atan2(nextY - y, nextX - x));
+        context.fillStyle = "#eec99032";
+        context.fillRect(6, -4, 16, 8);
+        context.fillStyle = "#151923";
+        context.fillRect(-9, -4, 18, 8);
+        context.fillStyle = paint;
+        context.fillRect(-8, -3, 16, 6);
+        context.fillStyle = "#fff3de";
+        context.fillRect(6, -3, 3, 2);
+        context.fillRect(6, 1, 3, 2);
+        context.restore();
+    }
+
+    context.restore();
+}
+
+function drawRooftopCollectible(context, entry, style, color, time) {
+    const float = Math.round(Math.sin(time * 2.5 + entry.x * 0.02) * 3);
+    context.save();
+    context.translate(entry.x, entry.y + float);
+    context.fillStyle = color;
+    context.globalAlpha = 0.19;
+    context.fillRect(-15, -15, 30, 30);
+    context.globalAlpha = 1;
+    context.fillStyle = "#101721";
+    context.fillRect(-12, -12, 24, 24);
+    context.fillStyle = color;
+
+    switch (style) {
+        case "power-cell":
+            context.fillRect(-8, -9, 16, 20);
+            context.fillRect(-4, -13, 8, 4);
+            context.fillStyle = "#192630";
+            context.beginPath();
+            context.moveTo(2, -6);
+            context.lineTo(-4, 1);
+            context.lineTo(0, 1);
+            context.lineTo(-1, 7);
+            context.lineTo(5, -1);
+            context.lineTo(1, -1);
+            context.closePath();
+            context.fill();
+            break;
+        case "code-block":
+            context.fillRect(-12, -9, 24, 18);
+            context.fillRect(-8, -12, 14, 3);
+            context.fillStyle = "#192630";
+            context.font = "bold 13px monospace";
+            context.textAlign = "center";
+            context.fillText("<>", 0, 5);
+            break;
+        case "pit-pass":
+            context.fillRect(-10, -7, 20, 18);
+            context.fillRect(-4, -12, 8, 5);
+            context.fillStyle = "#192630";
+            context.fillRect(-2, -10, 4, 3);
+            context.fillRect(-10, -3, 20, 4);
+            context.fillRect(-6, 5, 8, 2);
+            break;
+        case "sensor-chip":
+            context.fillRect(-9, -9, 18, 18);
+
+            for (let y = -7; y <= 5; y += 6) {
+                context.fillRect(-13, y, 4, 2);
+                context.fillRect(9, y, 4, 2);
+            }
+
+            context.fillStyle = "#192630";
+            context.fillRect(-5, -5, 10, 10);
+            context.fillStyle = color;
+            context.fillRect(-2, -2, 4, 4);
+            break;
+    }
+
+    context.restore();
+}
+
+function drawRooftopPickupBurst(context, burst, timestamp) {
+    const progress = Math.min(1, Math.max(0, (timestamp - burst.start) / (burst.end - burst.start)));
+    context.save();
+    context.globalAlpha = (1 - progress) ** 1.35;
+
+    for (let particle = 0; particle < 12; particle++) {
+        const angle = particle * Math.PI / 6 + burst.x * 0.03;
+        const distance = 7 + (19 + particle % 3 * 9) * progress;
+        const x = Math.round(burst.x + Math.cos(angle) * distance);
+        const y = Math.round(burst.y + Math.sin(angle) * distance + 12 * progress ** 2);
+        const size = particle % 3 === 0 ? 5 : 3;
+        context.fillStyle = particle % 3 === 0 ? "#fff3de" : burst.color;
+        context.fillRect(x, y, size, size);
+    }
+
+    context.restore();
+}
+
+function drawRooftopTerminal(context, terminal, nearby, color, isPitLane, time, terminalReady) {
+    const [x, y] = terminal;
+    context.fillStyle = "#455562";
+    context.fillRect(x - 11, y - 23, 22, 23);
+    context.fillStyle = "#192630";
+    context.fillRect(x - 15, y - 5, 30, 5);
+    context.fillRect(x - 18, y - 47, 36, 27);
+    context.fillStyle = "#586d7e";
+    context.fillRect(x - 18, y - 47, 36, 2);
+    context.fillStyle = "#101721";
+    context.fillRect(x - 15, y - 43, 30, 19);
+    context.fillStyle = terminalReady ? color : "#455562";
+    context.globalAlpha = nearby ? 1 : 0.56;
+    context.fillRect(x - 12, y - 41, 24, 15);
+    context.globalAlpha = 1;
+    context.fillStyle = "#192630";
+    context.fillRect(x - 8, y - 37, 12, 2);
+    context.fillRect(x - 8, y - 32, 16, 2);
+
+    if (isPitLane) {
+        drawPitStartingLights(context, x, y - 72, time);
+    }
+
+    if (nearby && terminalReady) {
+        const promptY = y - (isPitLane ? 119 : 82);
+        context.fillStyle = "#101721";
+        context.fillRect(x - 45, promptY, 90, 26);
+        context.strokeStyle = color;
+        context.lineWidth = 1.5;
+        context.strokeRect(x - 45, promptY, 90, 26);
+        context.fillStyle = color;
+        context.font = "bold 17px monospace";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText("E / USE", x, promptY + 13);
+        context.textBaseline = "alphabetic";
+    }
+}
+
+function drawPitStartingLights(context, x, y, time) {
+    context.fillStyle = "#263141";
+    context.fillRect(x - 32, y + 12, 4, 15);
+    context.fillRect(x + 28, y + 12, 4, 15);
+    context.fillStyle = "#141b27";
+    context.fillRect(x - 49, y - 12, 98, 24);
+    context.fillStyle = "#526274";
+    context.fillRect(x - 49, y - 12, 98, 2);
+
+    for (let light = 0; light < 5; light++) {
+        const lampX = x - 36 + light * 18;
+        context.fillStyle = "#ef485d";
+        context.globalAlpha = 0.20 + Math.sin(time * 2 + light * 0.55) * 0.045;
+        context.beginPath();
+        context.arc(lampX, y, 8, 0, Math.PI * 2);
+        context.fill();
+        context.globalAlpha = 1;
+        context.fillStyle = "#ff5c69";
+        context.beginPath();
+        context.arc(lampX, y, 4.8, 0, Math.PI * 2);
+        context.fill();
+    }
+}
+
+function drawRooftopStudent(context, player) {
+    const step = player.grounded && Math.abs(player.vx) > 8
+        ? Math.round(Math.sin(player.stride / 9) * 4)
+        : 0;
+    const lift = player.grounded ? 0 : 3;
+    context.save();
+    context.translate(Math.round(player.x), Math.round(player.y));
+    context.scale(player.facing, 1);
+
+    context.fillStyle = "#2b2835";
+    context.fillRect(-14, -33, 10, 17);
+    context.fillStyle = "#745a52";
+    context.fillRect(-14, -31, 6, 11);
+
+    context.fillStyle = "#243043";
+    context.fillRect(-7 + step, -15, 6, 12 - lift);
+    context.fillRect(1 - step, -15, 6, 12);
+    context.fillStyle = "#fff3de";
+    context.fillRect(-7 + step, -3 - lift, 8, 3);
+    context.fillRect(1 - step, -3, 8, 3);
+
+    context.fillStyle = "#9ce6c1";
+    context.fillRect(-8, -33, 16, 19);
+    context.fillStyle = "#64a890";
+    context.fillRect(-6, -33, 3, 17);
+    context.fillRect(6, -29, 5, 10);
+    context.fillStyle = "#e3ac87";
+    context.fillRect(7, -22, 4, 5);
+    context.fillRect(-5, -44, 13, 11);
+    context.fillRect(8, -40, 3, 4);
+    context.fillStyle = "#312934";
+    context.fillRect(-7, -46, 15, 5);
+    context.fillRect(-7, -41, 4, 6);
+    context.fillRect(5, -41, 2, 2);
+
+    context.restore();
+}

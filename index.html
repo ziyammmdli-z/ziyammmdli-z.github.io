@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Ziya Məmmədli’s ADA University portfolio and playable CV set on the rooftops of Baku.">
+    <title>Baku After Class — Night Run | Ziya Məmmədli</title>
+    <link rel="icon" href="./assets/images/profile.jpg" type="image/jpeg">
+    <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/game.css">
+    <script src="./js/main.js" defer></script>
+    <script src="./js/levels.js" defer></script>
+    <script src="./js/progress.js" defer></script>
+    <script src="./js/renderer.js" defer></script>
+    <script src="./js/activities.js" defer></script>
+    <script src="./js/game.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="cover-frame">
+        <header class="site-header">
+            <div class="container header-inner header-inner--game">
+                <a class="site-name" href="./index.html" aria-label="Ziya Məmmədli, Home">
+                    <img class="profile-avatar" src="./assets/images/profile.jpg" width="36" height="36" alt="">
+                    <span class="site-name-text">Ziya Məmmədli</span>
+                </a>
+                <nav aria-label="Main">
+                    <ul class="nav-list">
+                        <li><a href="./index.html" aria-current="page">Home</a></li>
+                        <li><a href="./about.html">About</a></li>
+                        <li><a href="./projects.html">Projects</a></li>
+                    </ul>
+                </nav>
+                <button class="fullscreen-button" type="button" data-fullscreen disabled>Fullscreen</button>
+            </div>
+            <p class="container fullscreen-status" role="status" data-fullscreen-status></p>
+        </header>
+
+        <main id="main-content" class="rooftop-main" tabindex="-1">
+            <!-- Set data-baku-artwork to ./assets/images/baku-night.webp when that artwork is supplied. -->
+            <section class="landing" aria-labelledby="landing-title" data-baku-artwork="">
+                <div class="container landing-layout">
+                    <div class="landing-hero">
+                        <section class="landing-intro">
+                            <p class="landing-byline">Ziya Məmmədli / Playable CV</p>
+                            <h1 id="landing-title" class="landing-title">
+                                <span class="landing-city">BAKU</span>
+                                <span class="landing-after">After</span>
+                                <em class="landing-class">Class.</em>
+                            </h1>
+                            <p class="landing-description">Run the rooftops, test your reflexes in Pit Lane and piece together my CV as you play.</p>
+                            <div class="landing-actions">
+                                <button class="button" type="button" data-run-button>Start the run</button>
+                                <button id="lights-out" class="button button--secondary" type="button" data-game-entry="lights-out">Try Lights Out</button>
+                            </div>
+                        </section>
+                        <section class="panel landing-profile" aria-labelledby="landing-profile-title">
+                            <img class="landing-portrait" src="./assets/images/profile.jpg" width="1200" height="1600" alt="Portrait of Ziya Məmmədli">
+                            <div>
+                                <h2 id="landing-profile-title">Hi, I’m Ziya.</h2>
+                                <p>I study Computer Science at ADA University. Outside class, I shoot and edit photos and videos.</p>
+                                <a href="./about.html">Read my CV</a>
+                            </div>
+                        </section>
+                    </div>
+
+                    <section class="chapter-picker" aria-labelledby="chapter-picker-title">
+                        <div class="chapter-picker-header">
+                            <h2 id="chapter-picker-title">Jump to a chapter</h2>
+                            <button class="button button--secondary cv-log-button" type="button" data-open-cv-log aria-haspopup="dialog">
+                                CV log <span class="cv-log-count" data-total-entries>0 / 11</span>
+                            </button>
+                        </div>
+                        <ul class="chapter-grid">
+                            <li>
+                                <button id="logic-lab" class="chapter-button chapter-button--logic" type="button" data-game-entry="logic">
+                                    <span class="chapter-number">01</span>
+                                    <span class="chapter-name">Logic Lab</span>
+                                    <span class="chapter-topic">Education</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button id="code-club" class="chapter-button chapter-button--code" type="button" data-game-entry="code">
+                                    <span class="chapter-number">02</span>
+                                    <span class="chapter-name">Code Club</span>
+                                    <span class="chapter-topic">Training &amp; outreach</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button id="pit-lane" class="chapter-button chapter-button--pit" type="button" data-game-entry="pit">
+                                    <span class="chapter-number">03</span>
+                                    <span class="chapter-name">Pit Lane</span>
+                                    <span class="chapter-topic">Formula 1 &amp; photography</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button id="robotics-studio" class="chapter-button chapter-button--robotics" type="button" data-game-entry="robot">
+                                    <span class="chapter-number">04</span>
+                                    <span class="chapter-name">Robotics Studio</span>
+                                    <span class="chapter-topic">Projects &amp; contact</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </section>
+
+
+            <section class="container rooftop-game" aria-labelledby="rooftop-title" hidden>
+                <div class="rooftop-toolbar">
+                    <div class="rooftop-hud-main">
+                        <p class="rooftop-chapter-number" data-chapter-number>Chapter 1 / 4</p>
+                        <h1 id="rooftop-title">Logic Lab</h1>
+                        <p class="rooftop-objective" data-rooftop-objective>Collect all CV entries.</p>
+                        <div class="rooftop-route" role="progressbar" aria-label="Position along the chapter route"
+                            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-rooftop-route>
+                            <div class="rooftop-route-entries" data-route-entries aria-hidden="true"></div>
+                            <span class="rooftop-route-player" aria-hidden="true"></span>
+                        </div>
+                    </div>
+                    <div class="rooftop-hud-side">
+                        <div class="rooftop-hud-summary">
+                            <ul class="rooftop-chapter-segments" role="list" aria-label="Chapter completion" data-chapter-segments></ul>
+                            <p class="rooftop-progress" data-chapter-entries></p>
+                        </div>
+                        <div class="rooftop-toolbar-actions">
+                            <button class="button button--secondary cv-log-button" type="button" data-open-cv-log aria-haspopup="dialog">
+                                CV log <span class="cv-log-count" data-total-entries>0 / 11</span>
+                            </button>
+                            <button class="button button--secondary" type="button" data-back-to-cover>Chapters</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rooftop-stage">
+                    <canvas id="rooftop-canvas" width="1100" height="500" tabindex="0" aria-label="Logic Lab rooftop course" aria-describedby="rooftop-instructions">
+                        This game needs a browser with Canvas support.
+                    </canvas>
+                    <div class="cv-reveal" data-cv-reveal hidden>
+                        <h2 data-cv-reveal-title></h2>
+                        <p data-cv-reveal-description></p>
+                    </div>
+                </div>
+                <p class="cv-announcement" role="status" aria-atomic="true" data-cv-announcement></p>
+
+                <div class="rooftop-interface">
+                    <div class="rooftop-help">
+                        <p id="rooftop-instructions">A / D or arrows to move · Space to jump · E to use terminal</p>
+                        <p class="rooftop-status" role="status" data-rooftop-status></p>
+                    </div>
+                    <div class="rooftop-controls" role="group" aria-label="Game controls">
+                        <button type="button" data-rooftop-control="left">Left</button>
+                        <button type="button" data-rooftop-control="right">Right</button>
+                        <button type="button" data-rooftop-control="jump">Jump</button>
+                        <button type="button" data-rooftop-control="use">Use</button>
+                    </div>
+                </div>
+            </section>
+
+            <dialog class="rooftop-dialog" aria-labelledby="rooftop-dialog-title">
+                <div class="rooftop-dialog-header">
+                    <h2 id="rooftop-dialog-title"></h2>
+                    <form method="dialog">
+                        <button class="button button--secondary" type="submit" data-rooftop-dialog-close autofocus>Close</button>
+                    </form>
+                </div>
+                <div class="rooftop-dialog-body" data-rooftop-dialog-body role="region" aria-labelledby="rooftop-dialog-title" tabindex="0"></div>
+            </dialog>
+        </main>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p>© <span data-current-year>2026</span> Ziya Məmmədli</p>
+            <a class="repository-link" href="https://github.com/ziyammmdli-z/ziyammmdli-z.github.io">
+                <img src="./assets/images/github-mark.svg" width="20" height="20" alt="">
+                GitHub repository
+            </a>
+        </div>
+    </footer>
+</body>
+</html>
