@@ -106,7 +106,7 @@
             </section>
 
 
-            <section class="container rooftop-game" aria-labelledby="rooftop-title" hidden>
+            <section class="rooftop-game" aria-labelledby="rooftop-title" hidden>
                 <div class="rooftop-toolbar">
                     <div class="rooftop-hud-main">
                         <p class="rooftop-chapter-number" data-chapter-number>Chapter 1 / 4</p>
@@ -143,14 +143,16 @@
                 </div>
                 <p class="cv-announcement" role="status" aria-atomic="true" data-cv-announcement></p>
 
-                <div class="rooftop-interface">
+                <div class="rooftop-interface rooftop-controls" role="group" aria-label="Game controls">
+                    <div class="rooftop-control-pair">
+                        <button type="button" data-rooftop-control="left">Left</button>
+                        <button type="button" data-rooftop-control="right">Right</button>
+                    </div>
                     <div class="rooftop-help">
                         <p id="rooftop-instructions">A / D or arrows to move · Space to jump · E to use terminal</p>
                         <p class="rooftop-status" role="status" data-rooftop-status></p>
                     </div>
-                    <div class="rooftop-controls" role="group" aria-label="Game controls">
-                        <button type="button" data-rooftop-control="left">Left</button>
-                        <button type="button" data-rooftop-control="right">Right</button>
+                    <div class="rooftop-control-pair">
                         <button type="button" data-rooftop-control="jump">Jump</button>
                         <button type="button" data-rooftop-control="use">Use</button>
                     </div>

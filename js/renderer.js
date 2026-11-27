@@ -13,14 +13,16 @@ function createRooftopRenderer(canvas, background = null) {
         return null;
     }
 
-    const viewHeight = 640;
+    const backdropHeight = 640;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     return {
         draw(chapter, player, terminalNearby, collectedEntries, timestamp = performance.now(), pickupBursts = [], terminalReady = true) {
-            const density = Math.min(window.devicePixelRatio || 1, 3);
-            const width = Math.round(canvas.clientWidth * density);
-            const height = Math.round(canvas.clientHeight * density);
+            const density = window.devicePixelRatio || 1;
+            const cssWidth = canvas.clientWidth;
+            const cssHeight = canvas.clientHeight;
+            const width = Math.round(cssWidth * density);
+            const height = Math.round(cssHeight * density);
 
             if (!width || !height) {
                 return;
@@ -32,38 +34,46 @@ function createRooftopRenderer(canvas, background = null) {
                 context.imageSmoothingQuality = "high";
             }
 
-            const scale = height / viewHeight;
-            const viewWidth = width / scale;
+            // Frame the starting roof above the controls. Short screens keep a readable player
+            // by cropping the empty sky independently of the background artwork.
+            const playScale = Math.min(cssWidth / 280, Math.max(0.68, cssHeight / 660));
+            const viewWidth = cssWidth / playScale;
+            const viewHeight = cssHeight / playScale;
+            const floorScreenY = Math.min(cssHeight * 0.82, cssHeight - 68);
+            const viewTop = 540 - floorScreenY / playScale;
             const cameraX = Math.max(0, Math.min(player.x - viewWidth * 0.4, chapter.length - viewWidth));
             const scene = rooftopScenes[chapter.id];
             const isPitLane = chapter.id === "pit";
             const time = reducedMotion.matches ? 0 : timestamp / 1000;
 
-            context.setTransform(scale, 0, 0, scale, 0, 0);
+            const backdropScale = height / backdropHeight;
+            const backdropWidth = width / backdropScale;
+            context.setTransform(backdropScale, 0, 0, backdropScale, 0, 0);
 
             if (background?.complete && background.naturalWidth > 0) {
-                drawRooftopArtwork(context, background, viewWidth, viewHeight, cameraX, scene);
+                drawRooftopArtwork(context, background, backdropWidth, backdropHeight, cameraX, scene);
             } else {
-                drawRooftopSky(context, viewWidth, viewHeight, cameraX);
+                drawRooftopSky(context, backdropWidth, backdropHeight, cameraX);
             }
 
             context.fillStyle = chapter.color;
             context.globalAlpha = scene.tint;
-            context.fillRect(0, 0, viewWidth, viewHeight);
+            context.fillRect(0, 0, backdropWidth, backdropHeight);
             context.globalAlpha = 1;
 
             if (isPitLane) {
-                drawPitCircuit(context, viewWidth, cameraX, time);
+                drawPitCircuit(context, backdropWidth, cameraX, time);
             }
 
             context.save();
-            context.translate(-cameraX, 0);
+            context.setTransform(width / viewWidth, 0, 0, height / viewHeight, 0, 0);
+            context.translate(-cameraX, -viewTop);
 
             for (const [platforms, ledge] of [[chapter.rooftops, false], [chapter.ledges, true]]) {
                 for (const platform of platforms) {
                     const [x, , platformWidth] = platform;
                     if (x < cameraX + viewWidth && x + platformWidth > cameraX) {
-                        drawRooftopPlatform(context, platform, viewHeight, ledge, chapter.color);
+                        drawRooftopPlatform(context, platform, viewTop + viewHeight, ledge, chapter.color);
                     }
                 }
             }

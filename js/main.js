@@ -15,6 +15,7 @@ if (fullscreenButton) {
             const active = Boolean(document.fullscreenElement);
             fullscreenButton.textContent = active ? "Exit fullscreen" : "Fullscreen";
             fullscreenButton.toggleAttribute("data-fullscreen-active", active);
+            fullscreenButton.setAttribute("aria-pressed", String(active));
             fullscreenStatus.textContent = "";
         }
 
@@ -40,7 +41,7 @@ if (fullscreenButton) {
             }
         });
     } else {
-        fullscreenButton.title = "Fullscreen is unavailable in this browser.";
+        fullscreenButton.title = "Fullscreen is unavailable in this browser. The game still uses the full page.";
     }
 }
 
